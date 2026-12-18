@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RunbookDNA · Recovery lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#182338;font:15px/1.5 system-ui}header{background:#121d34;color:white;padding:18px 5%;font-size:19px}header b{color:#66e4c5}small{font:12px monospace;letter-spacing:1px}header small{float:right;margin-top:8px}main{width:91%;max-width:1180px;margin:32px auto}h1{letter-spacing:-1.4px;margin:0;font-size:34px}p{color:#59677c}section{display:grid;grid-template-columns:310px 1fr;gap:22px;align-items:start}article,aside{background:white;border:1px solid #dae0eb;border-radius:16px;padding:22px;min-width:0}h2{font-size:17px;margin:0 0 15px}textarea{width:100%;background:#15233b;color:#88eed4;padding:16px;border:none;border-radius:10px;font:15px/1.7 monospace;resize:vertical}button,select,a{cursor:pointer;border:1px solid #dae0eb;background:white;border-radius:8px;padding:9px;color:#334269;font:inherit}select{width:100%;margin:6px 0 14px}button:hover,a:hover{background:#eef1fe}#go{width:100%;background:#4845dc;color:white;font-weight:bold;padding:13px;margin:10px 0 20px}#err,.Offline{color:#b82f50}.Incomplete{color:#985800}.Recovered{color:#047661}summary,.tools{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}summary{cursor:pointer;padding:13px 0}details{border-top:1px solid #e4e9f2}pre{white-space:pre-wrap;background:#f3f5fa;padding:14px;border-radius:9px}#bar{display:flex;height:12px;gap:4px;margin:16px 0}#bar i{background:currentColor;flex:1;border-radius:4px}#score{font-size:26px;font-weight:700}#rows{margin-top:15px}#empty{padding:32px 0}a{text-decoration:none} @media(max-width:780px){section{grid-template-columns:1fr}header small{display:none}}
+</style>
+<header>◈ Runbook<b>DNA</b><small>LOCAL WORKSPACE / SQLITE</small></header>
+<main><h1>Recovery lab</h1><p>Test what happens when an operator skips, repeats or reorders a step.</p>
+<section><aside><h2>Order database</h2><label>Example<select id="preset"><option>Standard recovery</option><option>Redundant replay</option></select></label>
+<label>Runbook · YAML<textarea id="plan" rows="6" spellcheck="false"></textarea></label>
+<div role="alert" id="err"></div><button id="go">▶ Run experiment</button>
+<label>History · UTC<select id="historyList"></select></label>
+<small>AVAILABLE ACTIONS</small><p>restore · stage two orders<br>replay · add the third order<br>publish · copy to live<br>audit · check live orders</p></aside>
+<article><h2 id="title">Experiment results</h2><div id="empty">Run the example to inspect the baseline and 11 mutations.<p>Each trial uses a fresh in-memory database. Only the results are saved locally.</p></div>
+<div id="results" hidden><div id="score"></div><div id="bar"></div><p id="note"></p><div class="tools"><label><input id="failed" type="checkbox"> Failures only</label><a id="download">↓ JSON</a></div><div id="rows"></div></div></article></section></main>
+<script>
+const el=id=>document.getElementById(id)
+let current
+function edit(steps){el('plan').value=steps.map(x=>'- '+x).join('\n')}
+function preset(){edit(el('preset').selectedIndex?['restore','replay','replay','publish','audit']:['restore','replay','publish','audit'])}
+preset()
+el('preset').onchange=preset
+async function request(path='',options){
+ const response=await fetch('/api/runs'+path,options)
+ const data=await response.json()
+ if(!response.ok)throw Error(data.error)
+ return data
+}
+function render(){
+ const {id,trials}=current, mutations=trials.slice(1)
+ const count=s=>mutations.filter(t=>t.status===s).length
+ el('empty').hidden=true;el('results').hidden=false
+ el('title').textContent='Experiment #'+id+' · saved results'
+ el('score').textContent=mutations.length?count('Recovered')+' / '+mutations.length+' mutations recovered':'Baseline failed'
+ el('note').textContent=mutations.length?count('Offline')+' offline · '+count('Incomplete')+' incomplete · baseline excluded':'Fix the original sequence before testing mutations.'
+ el('bar').replaceChildren(...mutations.map(t=>{const i=document.createElement('i');i.className=t.status;i.title=t.name+' · '+t.status;return i}))
+ el('rows').replaceChildren()
+ for(const t of trials){
+ if(el('failed').checked&&t.status==='Recovered')continue
+ const d=document.createElement('details'),s=document.createElement('summary'),b=document.createElement('b'),p=document.createElement('pre')
+ b.className=t.status;b.textContent=t.orders+'/3 · '+t.status;s.append(t.name,b)
+ p.textContent=t.steps.join(' → ')+'\n\n'+t.trace.join('\n')
+ d.append(s,p);el('rows').append(d)
+ }
+ const link=el('download');if(link.href)URL.revokeObjectURL(link.href)
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));link.download='run-'+id+'.json'
+}
+async function perform(fn){
+ el('err').textContent='';el('go').disabled=true
+ try{await fn()}catch(e){el('err').textContent=e.message}finally{el('go').disabled=false}
+}
+async function historyMenu(){
+ const list=await request()
+ el('historyList').replaceChildren(...list.map(r=>new Option('#'+r.id+' · '+r.date+' · '+(r.total?r.passed+'/'+r.total:'failed'),r.id)))
+ return list.length
+}
+async function loadRun(){
+ current=await request('/'+el('historyList').value)
+ el('preset').selectedIndex=-1;edit(current.trials[0].steps);render()
+}
+el('plan').oninput=()=>el('preset').selectedIndex=-1
+el('failed').onchange=render
+el('historyList').onchange=()=>perform(loadRun)
+el('go').onclick=()=>perform(async()=>{
+ current=await request('',{method:'POST',headers:{'X-Runbook':'1'},body:el('plan').value})
+ render();await historyMenu()
+})
+perform(async()=>{if(await historyMenu())await loadRun()})
+</script></html>

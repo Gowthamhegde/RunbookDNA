@@ -1,0 +1,200 @@
+[
+  {
+    "name": "Baseline",
+    "steps": [
+      "restore",
+      "replay",
+      "publish",
+      "audit"
+    ],
+    "status": "Recovered",
+    "orders": 3,
+    "trace": [
+      "restore OK",
+      "replay OK",
+      "publish OK",
+      "audit OK"
+    ]
+  },
+  {
+    "name": "Skip 1 / restore",
+    "steps": [
+      "replay",
+      "publish",
+      "audit"
+    ],
+    "status": "Offline",
+    "orders": 0,
+    "trace": [
+      "replay stopped / restore required"
+    ]
+  },
+  {
+    "name": "Repeat 1 / restore",
+    "steps": [
+      "restore",
+      "restore",
+      "replay",
+      "publish",
+      "audit"
+    ],
+    "status": "Recovered",
+    "orders": 3,
+    "trace": [
+      "restore OK",
+      "restore OK",
+      "replay OK",
+      "publish OK",
+      "audit OK"
+    ]
+  },
+  {
+    "name": "Skip 2 / replay",
+    "steps": [
+      "restore",
+      "publish",
+      "audit"
+    ],
+    "status": "Incomplete",
+    "orders": 2,
+    "trace": [
+      "restore OK",
+      "publish OK",
+      "audit failed / missing or incorrect orders"
+    ]
+  },
+  {
+    "name": "Repeat 2 / replay",
+    "steps": [
+      "restore",
+      "replay",
+      "replay",
+      "publish",
+      "audit"
+    ],
+    "status": "Recovered",
+    "orders": 3,
+    "trace": [
+      "restore OK",
+      "replay OK",
+      "replay OK",
+      "publish OK",
+      "audit OK"
+    ]
+  },
+  {
+    "name": "Swap 1 and 2",
+    "steps": [
+      "replay",
+      "restore",
+      "publish",
+      "audit"
+    ],
+    "status": "Offline",
+    "orders": 0,
+    "trace": [
+      "replay stopped / restore required"
+    ]
+  },
+  {
+    "name": "Skip 3 / publish",
+    "steps": [
+      "restore",
+      "replay",
+      "audit"
+    ],
+    "status": "Offline",
+    "orders": 0,
+    "trace": [
+      "restore OK",
+      "replay OK",
+      "audit failed / missing or incorrect orders"
+    ]
+  },
+  {
+    "name": "Repeat 3 / publish",
+    "steps": [
+      "restore",
+      "replay",
+      "publish",
+      "publish",
+      "audit"
+    ],
+    "status": "Recovered",
+    "orders": 3,
+    "trace": [
+      "restore OK",
+      "replay OK",
+      "publish OK",
+      "publish OK",
+      "audit OK"
+    ]
+  },
+  {
+    "name": "Swap 2 and 3",
+    "steps": [
+      "restore",
+      "publish",
+      "replay",
+      "audit"
+    ],
+    "status": "Incomplete",
+    "orders": 2,
+    "trace": [
+      "restore OK",
+      "publish OK",
+      "replay OK",
+      "audit failed / missing or incorrect orders"
+    ]
+  },
+  {
+    "name": "Skip 4 / audit",
+    "steps": [
+      "restore",
+      "replay",
+      "publish"
+    ],
+    "status": "Recovered",
+    "orders": 3,
+    "trace": [
+      "restore OK",
+      "replay OK",
+      "publish OK"
+    ]
+  },
+  {
+    "name": "Repeat 4 / audit",
+    "steps": [
+      "restore",
+      "replay",
+      "publish",
+      "audit",
+      "audit"
+    ],
+    "status": "Recovered",
+    "orders": 3,
+    "trace": [
+      "restore OK",
+      "replay OK",
+      "publish OK",
+      "audit OK",
+      "audit OK"
+    ]
+  },
+  {
+    "name": "Swap 3 and 4",
+    "steps": [
+      "restore",
+      "replay",
+      "audit",
+      "publish"
+    ],
+    "status": "Offline",
+    "orders": 0,
+    "trace": [
+      "restore OK",
+      "replay OK",
+      "audit failed / missing or incorrect orders"
+    ]
+  }
+]
